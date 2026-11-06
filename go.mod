@@ -13,4 +13,5 @@ tool (
 	github.com/ninedraft/stdcmd/crypto/sha256
 	github.com/ninedraft/stdcmd/crypto/sha512
 	github.com/ninedraft/stdcmd/net/url
+	github.com/ninedraft/stdcmd/net/ip
 )
