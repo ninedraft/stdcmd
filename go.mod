@@ -11,4 +11,5 @@ tool (
 	github.com/ninedraft/stdcmd/encoding/base64
 	github.com/ninedraft/stdcmd/encoding/hex
 	github.com/ninedraft/stdcmd/crypto/sha256
+	github.com/ninedraft/stdcmd/crypto/sha512
 )
