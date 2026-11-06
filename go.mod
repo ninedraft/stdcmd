@@ -8,4 +8,7 @@ tool (
 	github.com/ninedraft/stdcmd/archive/tar
 	github.com/ninedraft/stdcmd/archive/zip
 	github.com/ninedraft/stdcmd/compress/flate
+	github.com/ninedraft/stdcmd/encoding/base64
+	github.com/ninedraft/stdcmd/encoding/hex
+	github.com/ninedraft/stdcmd/crypto/sha256
 )
