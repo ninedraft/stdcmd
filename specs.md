@@ -16,6 +16,8 @@ The MVP includes:
 | `tar` | `archive/tar` | Create TAR archives from directories |
 | `gzip` | `compress/gzip` | Compress/decompress a byte stream |
 | `zlib` | `compress/zlib` | Compress/decompress a byte stream |
+| `flate` | `compress/flate` | Compress/decompress a raw DEFLATE byte stream |
+| `zip` | `archive/zip` | Create ZIP archives from directories |
 | `base64` | `encoding/base64` | Encode/decode a byte stream |
 | `hex` | `encoding/hex` | Encode/decode a byte stream |
 | `sha256` | `crypto/sha256` | Calculate a SHA-256 digest |
@@ -44,7 +46,7 @@ Commands that consume exactly one input byte stream provide:
 -in <file>    Input file; "-" means stdin. Default: "-".
 ```
 
-Commands that produce substantial binary output as a file/artifact (`tar`, `gzip`, and `zlib`) also provide:
+Commands that produce substantial binary output as a file/artifact (`tar`, `gzip`, `zlib`, `flate`, and `zip`) also provide:
 
 ```text
 -out <file>   Output file; "-" means stdout. Default: "-".
@@ -406,7 +408,73 @@ go tool uuid 550e8400-e29b-41d4-a716-446655440000
 
 **Out of scope:** UUID versions other than 0, 4, and 7; UUID parsing modes beyond `uuid.Parse`.
 
-## 13. Example Makefile integration
+## 13. `flate` — `compress/flate`
+
+**Purpose:** Compress or decompress one byte stream using raw DEFLATE.
+
+```text
+flate [-in file] [-out file] [-d] [-level n]
+```
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `-in` | `-` | Input stream |
+| `-out` | `-` | Output stream |
+| `-d` | `false` | Decompress instead of compress |
+| `-level` | `-1` | Compression level: `-2`, `-1`, or `0` through `9` |
+
+**Behavior**
+
+- Compress by default; decompress when `-d` is set.
+- Use `flate.NewWriter` for compression and `flate.NewReader` for decompression.
+- `-level` is compression-only; reject an explicitly provided `-level` together with `-d`.
+- Input and output, diagnostics, exit status, and file publication follow the common CLI contract.
+- Raw DEFLATE has no wrapper checksum or format marker; the input must be raw DEFLATE data.
+
+**Examples**
+
+```sh
+go tool flate -in data.bin -out data.deflate
+go tool flate -d -in data.deflate -out data.bin
+```
+
+**Out of scope:** GZIP/ZLIB framing, format detection, dictionaries, directory traversal.
+
+## 14. `zip` — `archive/zip`
+
+**Purpose:** Create a ZIP archive from a directory. Extraction and listing are out of scope.
+
+```text
+zip [-out file] [-level n] [-store] [-glob pattern] <directory>
+```
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `-out` | `-` | ZIP output file, or stdout |
+| `-level` | `-1` | DEFLATE level: `-2`, `-1`, or `0` through `9` |
+| `-store` | `false` | Store files without compression |
+| `-glob` | empty | Include files matching a Go `filepath.Match` pattern; directories remain included |
+
+**Behavior**
+
+- Require exactly one positional argument naming an existing directory; archive its contents with relative slash-separated paths.
+- Include directories and regular files. Reject unsupported file types and preserve directory entries.
+- Use `os.Root.FS` for directory traversal and file access.
+- Use DEFLATE by default; `-store` selects ZIP's Store method.
+- Reject an output file inside the input directory. Publish file output only after the archive writer closes successfully.
+- Input and output, diagnostics, exit status, and file publication follow the common CLI contract.
+
+**Examples**
+
+```sh
+go tool zip -out dist.zip ./dist
+go tool zip -level 9 -out dist.zip ./dist
+go tool zip -store ./assets > assets.zip
+```
+
+**Out of scope:** extraction, listing, symlink preservation, ZIP64 controls, encryption, multiple source paths.
+
+## 15. Example Makefile integration
 
 ```make
 DIST := dist
@@ -429,7 +497,7 @@ CONFIG_SHA := $(shell go tool sha256 -in config.json)
 API_NAME := $(shell go tool url query-escape 'my service')
 ```
 
-## 14. MVP acceptance checks
+## 16. MVP acceptance checks
 
 1. Every command builds without dependencies beyond the standard library on supported Go platforms.
 2. Every byte-stream command accepts stdin with `-in -` (or the default); `tar` accepts its directory as the first and only positional argument.
@@ -437,15 +505,17 @@ API_NAME := $(shell go tool url query-escape 'my service')
 4. All flags precede positional arguments; no alternative parsing behavior is required.
 5. No progress, labels, or diagnostic messages contaminate stdout.
 6. `gzip` and `zlib` round trips reproduce the original input exactly, including empty and binary inputs.
-7. `base64` and `hex` round trips reproduce the input exactly; malformed encodings fail.
-8. SHA digests match standard test vectors and retain the specified output format.
-9. URL operations match `net/url` behavior, including the distinction between query and path escaping.
-10. IP operations match `net/netip`, including boundary and mixed IPv4/IPv6 cases.
-11. TAR creation is repeatable byte-for-byte with unchanged source metadata and the same Go toolchain; normalization of timestamps and ownership is covered by tests.
-12. Cross-platform TAR reproducibility is **tested separately**, particularly around file permission/executable bits and symlink behavior. It is not assumed automatically.
-13. File-output commands never publish a known-incomplete artifact as successful.
+7. `flate` round trips reproduce the original input exactly, including empty and binary inputs.
+8. ZIP archives contain the selected directory contents and can be read by standard ZIP readers.
+9. `base64` and `hex` round trips reproduce the input exactly; malformed encodings fail.
+10. SHA digests match standard test vectors and retain the specified output format.
+11. URL operations match `net/url` behavior, including the distinction between query and path escaping.
+12. IP operations match `net/netip`, including boundary and mixed IPv4/IPv6 cases.
+13. TAR creation is repeatable byte-for-byte with unchanged source metadata and the same Go toolchain; normalization of timestamps and ownership is covered by tests.
+14. Cross-platform TAR reproducibility is **tested separately**, particularly around file permission/executable bits and symlink behavior. It is not assumed automatically.
+15. File-output commands never publish a known-incomplete artifact as successful.
 
-## 15. Explicit non-goals
+## 17. Explicit non-goals
 
 - Full parity with Unix/POSIX tools.
 - Third-party CLI or compression packages.
@@ -454,11 +524,13 @@ API_NAME := $(shell go tool url query-escape 'my service')
 - Progress UI, colored output, or interactive prompts.
 - A guarantee that GZIP/ZLIB compressed bytes remain identical across **different Go toolchain versions**. Format compatibility and successful round trips are required; exact compressor output is not stable across toolchain changes.
 
-## 16. Standard-library references
+## 18. Standard-library references
 
 - <https://pkg.go.dev/archive/tar>
 - <https://pkg.go.dev/compress/gzip>
 - <https://pkg.go.dev/compress/zlib>
+- <https://pkg.go.dev/compress/flate>
+- <https://pkg.go.dev/archive/zip>
 - <https://pkg.go.dev/encoding/base64>
 - <https://pkg.go.dev/encoding/hex>
 - <https://pkg.go.dev/crypto/sha256>

@@ -2,69 +2,120 @@ package main
 
 import (
 	"compress/flate"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
-	"slices"
+	"path/filepath"
 
 	"github.com/ninedraft/stdcmd/internal/input"
-	"github.com/ninedraft/stdcmd/internal/output"
 	"github.com/ninedraft/stdcmd/internal/run"
 )
 
-var validCompressions = []int{
-	-2, -1, 0, 1, 9,
-}
-
-var errInvalidLevel = fmt.Errorf("invalid compression level, only %v are supported", validCompressions)
-
 func main() {
-	run.Main(func() (int, error) {
+	run.Main(func() (code int, resultErr error) {
+		inputName := "-"
+		flag.StringVar(&inputName, "in", inputName, "input file, or - for stdin")
+		outputName := "-"
+		flag.StringVar(&outputName, "out", outputName, "output file, or - for stdout")
+		decompress := flag.Bool("d", false, "decompress raw DEFLATE input")
 		level := flate.DefaultCompression
-		flag.IntVar(&level, "l", level, "compression level\n"+
-			`
-		 	-2: HuffmanOnly disables Lempel-Ziv match searching and only performs Huffman entropy encoding.
-			-1: Default compression
-			 0: No compression
-			 1: Best speed
-			 9: Best compression
-			`)
-
-		inputName := ""
-		flag.StringVar(&inputName, "i", inputName, "input name, stdin if - or not defined")
-
-		outName := ""
-		flag.StringVar(&outName, "o", outName, "output file, if not defined or empty or -, then stdout")
-
+		flag.IntVar(&level, "level", level, "compression level (-2 or -1 through 9)")
 		flag.Parse()
 
-		if !slices.Contains(validCompressions, level) {
-			return 1, fmt.Errorf("%w: level=%d", errInvalidLevel, level)
+		if flag.NArg() != 0 {
+			return 1, errors.New("unexpected positional arguments")
+		}
+		levelSet := false
+		flag.Visit(func(f *flag.Flag) {
+			if f.Name == "level" {
+				levelSet = true
+			}
+		})
+		if *decompress && levelSet {
+			return 1, errors.New("-level cannot be used with -d")
+		}
+		if level < flate.HuffmanOnly || level > flate.BestCompression {
+			return 1, fmt.Errorf("invalid compression level: %d", level)
 		}
 
 		in, err := input.Input(inputName, os.Stdin)
 		if err != nil {
-			return 1, fmt.Errorf("input: %w", err)
+			return 1, fmt.Errorf("opening input: %w", err)
 		}
-		defer in.Close()
+		defer func() {
+			if err := in.Close(); err != nil {
+				code = 1
+				resultErr = errors.Join(resultErr, fmt.Errorf("closing input: %w", err))
+			}
+		}()
 
-		out, err := output.Output(outName, os.Stdout, 0666)
-		if err != nil {
-			return 1, fmt.Errorf("opening output: %w", err)
+		if outputName == "" || outputName == "-" {
+			if err := transform(os.Stdout, in, *decompress, level); err != nil {
+				return 1, fmt.Errorf("flate: %w", err)
+			}
+			return 0, nil
 		}
-		defer out.Close()
-
-		writer, err := flate.NewWriter(out, level)
-		if err != nil {
-			return 10, fmt.Errorf("flate: %w", err)
+		if inputName != "" && inputName != "-" {
+			inputInfo, err := os.Stat(inputName)
+			if err != nil {
+				return 1, fmt.Errorf("checking input: %w", err)
+			}
+			outputInfo, err := os.Stat(outputName)
+			if err == nil && os.SameFile(inputInfo, outputInfo) {
+				return 1, errors.New("input and output refer to the same file")
+			}
+			if err != nil && !errors.Is(err, os.ErrNotExist) {
+				return 1, fmt.Errorf("checking output: %w", err)
+			}
 		}
-		defer writer.Flush()
-
-		if _, err := io.Copy(writer, in); err != nil {
-			return 100, fmt.Errorf("flate: %w", err)
+		if err := writeFile(outputName, in, *decompress, level); err != nil {
+			return 1, fmt.Errorf("writing output: %w", err)
 		}
-
 		return 0, nil
 	})
+}
+
+func transform(dst io.Writer, src io.Reader, decompress bool, level int) error {
+	if decompress {
+		reader := flate.NewReader(src)
+		_, copyErr := io.Copy(dst, reader)
+		return errors.Join(copyErr, reader.Close())
+	}
+	writer, err := flate.NewWriter(dst, level)
+	if err != nil {
+		return err
+	}
+	_, copyErr := io.Copy(writer, src)
+	return errors.Join(copyErr, writer.Close())
+}
+
+func writeFile(name string, src io.Reader, decompress bool, level int) (err error) {
+	tmp, err := os.CreateTemp(filepath.Dir(name), ".flate-*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	published := false
+	defer func() {
+		if !published {
+			err = errors.Join(err, os.Remove(tmpName))
+		}
+	}()
+
+	err = transform(tmp, src, decompress, level)
+	if err == nil {
+		err = tmp.Sync()
+	}
+	err = errors.Join(err, tmp.Close())
+	if err != nil {
+		return err
+	}
+	// Replacing an existing destination with Rename is platform-dependent (notably on Windows).
+	if err := os.Rename(tmpName, name); err != nil {
+		return err
+	}
+	published = true
+	return nil
 }

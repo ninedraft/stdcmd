@@ -1,4 +1,6 @@
 archive/tar
+archive/zip
+compress/flate
 compress/gzip
 compress/zlib
 encoding/base64
