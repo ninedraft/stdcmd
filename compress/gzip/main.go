@@ -22,7 +22,8 @@ func main() {
 		decompress := flag.Bool("d", false, "decompress GZIP input")
 		level := gzip.DefaultCompression
 		flag.IntVar(&level, "level", level, "compression level (-1 or 0 through 9)")
-		run.SetUsage("gzip [-in file] [-out file] [-d] [-level n]", "Compress or decompress one byte stream using GZIP. Compression level applies only when compressing.")
+		run.SetUsage(`Usage: gzip [-in file] [-out file] [-d] [-level n]
+Compress or decompress one byte stream using GZIP. Compression level applies only when compressing.`)
 		flag.Parse()
 
 		if flag.NArg() != 0 {

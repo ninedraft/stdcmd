@@ -19,7 +19,8 @@ func main() {
 		decode := flag.Bool("d", false, "decode Base64 input")
 		url := flag.Bool("url", false, "use the URL-safe alphabet")
 		raw := flag.Bool("raw", false, "omit padding when encoding")
-		run.SetUsage("base64 [-in file] [-d] [-url] [-raw]", "Encode or decode one byte stream as Base64. -url selects the URL-safe alphabet; -raw omits padding.")
+		run.SetUsage(`Usage: base64 [-in file] [-d] [-url] [-raw]
+Encode or decode one byte stream as Base64. -url selects the URL-safe alphabet; -raw omits padding.`)
 		flag.Parse()
 		if flag.NArg() != 0 {
 			return 1, errors.New("unexpected positional arguments")

@@ -17,7 +17,8 @@ func main() {
 		inputName := "-"
 		flag.StringVar(&inputName, "in", inputName, "input file, or - for stdin")
 		decode := flag.Bool("d", false, "decode hexadecimal input")
-		run.SetUsage("hex [-in file] [-d]", "Encode one byte stream as lowercase hexadecimal, or decode hexadecimal when -d is set.")
+		run.SetUsage(`Usage: hex [-in file] [-d]
+Encode one byte stream as lowercase hexadecimal, or decode hexadecimal when -d is set.`)
 		flag.Parse()
 		if flag.NArg() != 0 {
 			return 1, errors.New("unexpected positional arguments")

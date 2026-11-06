@@ -20,7 +20,8 @@ func main() {
 		variant := "512"
 		flag.StringVar(&inputName, "in", inputName, "input file, or - for stdin")
 		flag.StringVar(&variant, "variant", variant, "digest variant: 512, 384, 512/256, or 512/224")
-		run.SetUsage("sha512 [-in file] [-variant name]", "Write a SHA-512-family digest of one byte stream as lowercase hexadecimal.")
+		run.SetUsage(`Usage: sha512 [-in file] [-variant name]
+Write a SHA-512-family digest of one byte stream as lowercase hexadecimal.`)
 		flag.Parse()
 		if flag.NArg() != 0 {
 			return 1, errors.New("unexpected positional arguments")

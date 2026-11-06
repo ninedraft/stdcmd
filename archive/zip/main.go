@@ -23,7 +23,8 @@ func main() {
 		flag.IntVar(&level, "level", level, "compression level (-2 or -1 through 9)")
 		store := flag.Bool("store", false, "store files without compression")
 		glob := flag.String("glob", "", "include files matching this glob")
-		run.SetUsage("zip [-out file] [-level n] [-store] [-glob pattern] <directory>", "Create a ZIP archive of a directory's contents. By default files are compressed with DEFLATE; -store stores them without compression.")
+		run.SetUsage(`Usage: zip [-out file] [-level n] [-store] [-glob pattern] <directory>
+Create a ZIP archive of a directory's contents. By default files are compressed with DEFLATE; -store stores them without compression.`)
 		flag.Parse()
 
 		if flag.NArg() != 1 {

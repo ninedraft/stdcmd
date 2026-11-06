@@ -22,7 +22,8 @@ func main() {
 		decompress := flag.Bool("d", false, "decompress raw DEFLATE input")
 		level := flate.DefaultCompression
 		flag.IntVar(&level, "level", level, "compression level (-2 or -1 through 9)")
-		run.SetUsage("flate [-in file] [-out file] [-d] [-level n]", "Compress or decompress one byte stream using raw DEFLATE. Compression level applies only when compressing.")
+		run.SetUsage(`Usage: flate [-in file] [-out file] [-d] [-level n]
+Compress or decompress one byte stream using raw DEFLATE. Compression level applies only when compressing.`)
 		flag.Parse()
 
 		if flag.NArg() != 0 {

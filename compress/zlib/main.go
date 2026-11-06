@@ -22,7 +22,8 @@ func main() {
 		decompress := flag.Bool("d", false, "decompress ZLIB input")
 		level := zlib.DefaultCompression
 		flag.IntVar(&level, "level", level, "compression level (-1 or 0 through 9)")
-		run.SetUsage("zlib [-in file] [-out file] [-d] [-level n]", "Compress or decompress one byte stream using ZLIB. Compression level applies only when compressing.")
+		run.SetUsage(`Usage: zlib [-in file] [-out file] [-d] [-level n]
+Compress or decompress one byte stream using ZLIB. Compression level applies only when compressing.`)
 		flag.Parse()
 
 		if flag.NArg() != 0 {

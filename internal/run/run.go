@@ -8,9 +8,9 @@ import (
 )
 
 // SetUsage binds CLI-specific usage text to the standard flag package.
-func SetUsage(synopsis, description string) {
+func SetUsage(message string) {
 	flag.Usage = func() {
-		fmt.Fprintf(flag.CommandLine.Output(), "Usage: %s\n\n%s\n", synopsis, description)
+		fmt.Fprintln(flag.CommandLine.Output(), message)
 		hasFlags := false
 		flag.VisitAll(func(*flag.Flag) { hasFlags = true })
 		if hasFlags {
