@@ -1,0 +1,9 @@
+archive/tar
+compress/gzip
+compress/zlib
+encoding/base64
+encoding/hex
+crypto/sha256
+crypto/sha512
+net/url
+net/netip
