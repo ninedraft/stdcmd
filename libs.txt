@@ -7,3 +7,4 @@ crypto/sha256
 crypto/sha512
 net/url
 net/netip
+uuid

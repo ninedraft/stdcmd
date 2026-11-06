@@ -22,6 +22,7 @@ The MVP includes:
 | `sha512` | `crypto/sha512` | Calculate SHA-512-family digests |
 | `url` | `net/url` | Escape, unescape, and inspect URL components |
 | `ip` | `net/netip` | Manipulate IP addresses and prefixes |
+| `uuid` | `uuid` | Generate and validate UUIDs |
 
 Each command is a separate `package main` suitable for adding as a module tool dependency with `go get -tool` and invoking using `go tool <name>` (Go 1.24+).
 
@@ -375,7 +376,37 @@ go tool ip prefix '192.168.1.123' 24         # 192.168.1.123/24
 
 **Out of scope:** DNS, range enumeration, subnet allocation, CIDR aggregation, interface configuration.
 
-## 12. Example Makefile integration
+## 12. `uuid` — `uuid`
+
+**Purpose:** Generate UUIDs or validate and normalize one UUID.
+
+```text
+uuid [-v version] [UUID]
+```
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `-v` | `4` | UUID version to generate: `4`, `7`, or `0` (nil UUID) |
+
+**Behavior**
+
+- With no positional argument, generate the selected UUID using `uuid.NewV4`, `uuid.NewV7`, or `uuid.Nil()`.
+- With one positional argument, validate it using `uuid.Parse` and print its canonical lowercase form; `-v` is not allowed.
+- Require zero or one positional argument. Invalid versions or UUIDs fail.
+- Write exactly one UUID followed by `\n` to stdout.
+
+**Examples**
+
+```sh
+go tool uuid
+go tool uuid -v 7
+go tool uuid -v 0
+go tool uuid 550e8400-e29b-41d4-a716-446655440000
+```
+
+**Out of scope:** UUID versions other than 0, 4, and 7; UUID parsing modes beyond `uuid.Parse`.
+
+## 13. Example Makefile integration
 
 ```make
 DIST := dist
@@ -398,7 +429,7 @@ CONFIG_SHA := $(shell go tool sha256 -in config.json)
 API_NAME := $(shell go tool url query-escape 'my service')
 ```
 
-## 13. MVP acceptance checks
+## 14. MVP acceptance checks
 
 1. Every command builds without dependencies beyond the standard library on supported Go platforms.
 2. Every byte-stream command accepts stdin with `-in -` (or the default); `tar` accepts its directory as the first and only positional argument.
@@ -414,7 +445,7 @@ API_NAME := $(shell go tool url query-escape 'my service')
 12. Cross-platform TAR reproducibility is **tested separately**, particularly around file permission/executable bits and symlink behavior. It is not assumed automatically.
 13. File-output commands never publish a known-incomplete artifact as successful.
 
-## 14. Explicit non-goals
+## 15. Explicit non-goals
 
 - Full parity with Unix/POSIX tools.
 - Third-party CLI or compression packages.
@@ -423,7 +454,7 @@ API_NAME := $(shell go tool url query-escape 'my service')
 - Progress UI, colored output, or interactive prompts.
 - A guarantee that GZIP/ZLIB compressed bytes remain identical across **different Go toolchain versions**. Format compatibility and successful round trips are required; exact compressor output is not stable across toolchain changes.
 
-## 15. Standard-library references
+## 16. Standard-library references
 
 - <https://pkg.go.dev/archive/tar>
 - <https://pkg.go.dev/compress/gzip>
@@ -434,4 +465,5 @@ API_NAME := $(shell go tool url query-escape 'my service')
 - <https://pkg.go.dev/crypto/sha512>
 - <https://pkg.go.dev/net/url>
 - <https://pkg.go.dev/net/netip>
+- <https://pkg.go.dev/uuid>
 - <https://go.dev/doc/modules/managing-dependencies#tool-dependencies>
