@@ -22,6 +22,7 @@ func main() {
 		flag.StringVar(&outName, "out", outName, "TAR output file, or - for stdout")
 		mtime := int64(0)
 		flag.Int64Var(&mtime, "mtime", mtime, "Unix timestamp in seconds for all entries")
+		run.SetUsage("tar [-out file] [-mtime seconds] <directory>", "Create a TAR archive of a directory's contents, including files, directories, and symbolic links.")
 
 		flag.Parse()
 

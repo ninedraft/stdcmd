@@ -13,6 +13,7 @@ import (
 func main() {
 	run.Main(func() (int, error) {
 		version := flag.String("v", "4", "UUID version to generate: 4, 7, or 0 (nil)")
+		run.SetUsage("uuid [-v version] [UUID]", "Generate a UUID (version 4 by default), or validate and print one UUID. -v is only for generation.")
 		flag.Parse()
 		args := flag.Args()
 		versionSet := false

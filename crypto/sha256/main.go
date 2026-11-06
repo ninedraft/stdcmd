@@ -17,6 +17,7 @@ func main() {
 	run.Main(func() (code int, resultErr error) {
 		inputName := "-"
 		flag.StringVar(&inputName, "in", inputName, "input file, or - for stdin")
+		run.SetUsage("sha256 [-in file]", "Write the SHA-256 digest of one byte stream as lowercase hexadecimal.")
 		flag.Parse()
 		if flag.NArg() != 0 {
 			return 1, errors.New("unexpected positional arguments")

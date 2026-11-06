@@ -12,6 +12,7 @@ import (
 
 func main() {
 	run.Main(func() (int, error) {
+		run.SetUsage("url <command> [arguments]", "Escape or unescape a URL string, or extract a URL field.\nCommands:\n  query-escape <string>     Escape a query component.\n  query-unescape <string>   Unescape a query component.\n  path-escape <string>      Escape a path component.\n  path-unescape <string>    Unescape a path component.\n  get <field> <url>         Extract scheme, host, hostname, port, path, raw-query, or fragment.")
 		flag.Parse()
 		args := flag.Args()
 		if len(args) == 0 {

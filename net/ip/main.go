@@ -13,6 +13,7 @@ import (
 
 func main() {
 	run.Main(func() (int, error) {
+		run.SetUsage("ip <command> [arguments]", "Parse and manipulate IP addresses and prefixes.\nCommands:\n  normalize <address>             Print the canonical address.\n  mask <prefix>                   Clear host bits in a prefix.\n  contains <prefix> <address>     Test whether a prefix contains an address.\n  overlaps <prefix1> <prefix2>    Test whether prefixes overlap.\n  next <address>                  Print the next address.\n  prev <address>                  Print the previous address.\n  unmap <address>                 Convert a mapped IPv4 address to IPv4.\n  prefix <address> <bits>         Attach a prefix length to an address.")
 		flag.Parse()
 		args := flag.Args()
 		if len(args) == 0 {
