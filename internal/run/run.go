@@ -10,11 +10,11 @@ import (
 // SetUsage binds CLI-specific usage text to the standard flag package.
 func SetUsage(message string) {
 	flag.Usage = func() {
-		fmt.Fprintln(flag.CommandLine.Output(), message)
+		_, _ = fmt.Fprintln(flag.CommandLine.Output(), message)
 		hasFlags := false
 		flag.VisitAll(func(*flag.Flag) { hasFlags = true })
 		if hasFlags {
-			fmt.Fprintln(flag.CommandLine.Output(), "\nOptions:")
+			_, _ = fmt.Fprintln(flag.CommandLine.Output(), "\nOptions:")
 			flag.PrintDefaults()
 		}
 	}
@@ -25,7 +25,7 @@ func Main(fn func() (int, error)) {
 	if err != nil {
 		code = cmp.Or(code, 1)
 
-		fmt.Fprintf(os.Stderr, "\nERROR: %v\n", err)
+		_, _ = fmt.Fprintf(os.Stderr, "\nERROR: %v\n", err)
 	}
 
 	if code != 0 {

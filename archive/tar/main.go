@@ -17,7 +17,7 @@ import (
 )
 
 func main() {
-	run.Main(func() (int, error) {
+	run.Main(func() (code int, resultErr error) {
 		outName := "-"
 		flag.StringVar(&outName, "out", outName, "TAR output file, or - for stdout")
 		mtime := int64(0)
@@ -50,7 +50,7 @@ Create a TAR archive of a directory's contents, including files, directories, an
 		if err != nil {
 			return 1, fmt.Errorf("opening input directory: %w", err)
 		}
-		defer inputRoot.Close()
+		defer func() { resultErr = errors.Join(resultErr, inputRoot.Close()) }()
 		fsys := inputRoot.FS()
 
 		if outName == "-" {
@@ -166,7 +166,6 @@ func writeEntry(writer *tar.Writer, fsys fs.FS, name string, mtime time.Time) er
 	header.Uid, header.Gid = 0, 0
 	header.Uname, header.Gname = "", ""
 	header.PAXRecords = nil
-	header.Xattrs = nil
 	if err := writer.WriteHeader(header); err != nil || !mode.IsRegular() {
 		return err
 	}
